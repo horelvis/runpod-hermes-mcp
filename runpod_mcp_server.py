@@ -51,8 +51,15 @@ API_KEY = resolve_api_key()
 # REST helpers
 # ---------------------------------------------------------------------------
 
-def rest_call(method, path, body=None, query=""):
+def current_api_key():
+    """Re-resolve on each call so a key saved after server start is picked up."""
+    global API_KEY
     if not API_KEY:
+        API_KEY = resolve_api_key()
+    return API_KEY
+
+def rest_call(method, path, body=None, query=""):
+    if not current_api_key():
         return {"error": "no_credentials",
                 "message": ("No RunPod API key found. Set RUNPOD_API_KEY in the "
                             "environment or run `runpodctl doctor` / "
@@ -63,7 +70,7 @@ def rest_call(method, path, body=None, query=""):
     data = json.dumps(body).encode() if body is not None else None
     request = urllib.request.Request(
         url, data=data, method=method,
-        headers={"Authorization": f"Bearer {API_KEY}",
+        headers={"Authorization": f"Bearer {current_api_key()}",
                  "Content-Type": "application/json",
                  "Accept": "application/json"})
     try:
